@@ -69,7 +69,8 @@ const ANIMAL=["latte","lattosio","siero di latte","caseina","caseinato","burro",
 const E_ANIMAL=["e120","e441","e542","e901","e904","e913","e966","e1000","e1105"];
 const E_DOUBT=["e322","e422","e430","e431","e432","e433","e434","e435","e436","e470a","e470b","e471","e472a","e472b","e472c","e472d","e472e","e472f","e473","e474","e475","e476","e477","e478","e479b","e481","e482","e483","e491","e492","e493","e494","e495","e570","e572","e627","e631","e635","e640","e920","e921","e1518"];
 const $=id=>document.getElementById(id);
-let custom=[];try{custom=JSON.parse(localStorage.getItem("custom")||"[]")}catch(e){}
+const DEF=["e120","e441","e542","e901","e904","e913","e1000","e1105","e422","e470a","e470b","e471","e472a-f","e473-e475","e477","e481","e482","e626","e635","e920","e921","caglio","gelatina","pesce","olio di pesce","caseina","albumina","brodo di carne","aromi di carne"];
+let custom=DEF.slice();try{const s=localStorage.getItem("custom");if(s!==null)custom=JSON.parse(s)}catch(e){}
 function saveC(){try{localStorage.setItem("custom",JSON.stringify(custom))}catch(e){}}
 function renderChips(){const c=$("chips");c.textContent="";custom.forEach((v,i)=>{const d=document.createElement("span");d.className="chip";d.textContent=v;const b=document.createElement("b");b.textContent="✕";b.onclick=()=>{custom.splice(i,1);saveC();renderChips()};d.appendChild(b);c.appendChild(d)});if(!custom.length){const p=document.createElement("span");p.className="small";p.textContent="Nessuno ancora";c.appendChild(p)}}
 $("add").onclick=()=>{$("newc").value.toLowerCase().split(/[,;\n]+/).map(s=>s.trim()).filter(Boolean).forEach(v=>{if(!custom.includes(v))custom.push(v)});saveC();renderChips();$("newc").value=""};
@@ -79,12 +80,13 @@ try{const tg=JSON.parse(localStorage.getItem("tg")||"null");if(tg){$("tEgg").che
 ["tEgg","tAni","tDub"].forEach(i=>$(i).onchange=()=>{try{localStorage.setItem("tg",JSON.stringify([$("tEgg").checked,$("tAni").checked,$("tDub").checked]))}catch(e){}});
 
 function codes(t){const o=new Set();const re=/\be\s?-?(\d{3,4}[a-z]?)\b/gi;let m;while((m=re.exec(t)))o.add("e"+m[1].toLowerCase());return o}
+function expand(k){k=k.replace(/\s/g,"");let m=k.match(/^e(\d{3,4})([a-z])-([a-z])$/);if(m){const o=[];for(let c=m[2].charCodeAt(0);c<=m[3].charCodeAt(0);c++)o.push("e"+m[1]+String.fromCharCode(c));return o}m=k.match(/^e(\d{3,4})-e?(\d{3,4})$/);if(m){const o=[];for(let n=+m[1];n<=+m[2]&&n-+m[1]<60;n++)o.push("e"+n);return o}return null}
 function analyze(text){
 const t=text.toLowerCase(),cs=codes(t),eggs=[],animals=[],doubts=[],mine=[];
 if($("tEgg").checked)EGG.forEach(k=>{if(k.startsWith("e1")?cs.has(k):t.includes(k))eggs.push(k)});
 if($("tAni").checked)ANIMAL.forEach(k=>{if(t.includes(k))animals.push(k)});
 cs.forEach(c=>{if($("tAni").checked&&E_ANIMAL.includes(c)&&!eggs.includes(c))animals.push(c.toUpperCase());else if($("tDub").checked&&E_DOUBT.includes(c))doubts.push(c.toUpperCase())});
-custom.forEach(k=>{const kk=k.replace(/\s|-/g,"");const isE=/^e\d/.test(kk);if(isE?cs.has(kk):t.includes(k))mine.push(k.toUpperCase())});
+custom.forEach(k=>{const rg=expand(k);if(rg){rg.filter(c=>cs.has(c)).forEach(c=>mine.push(c.toUpperCase()));return}const kk=k.replace(/\s|-/g,"");const isE=/^e\d/.test(kk);if(isE?cs.has(kk):t.includes(k))mine.push(k.toUpperCase())});
 const u=a=>[...new Set(a)];return{eggs:u(eggs),animals:u(animals),doubts:u(doubts),mine:u(mine)}}
 function block(parent,label,items){if(!items.length)return;const p=document.createElement("div");p.textContent=label;parent.appendChild(p);const ul=document.createElement("ul");items.forEach(i=>{const l=document.createElement("li");l.textContent=i;ul.appendChild(l)});parent.appendChild(ul)}
 

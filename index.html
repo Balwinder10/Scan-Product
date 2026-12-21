@@ -27,21 +27,12 @@ input[type=text]{font:inherit;width:100%;border:1px solid var(--line);border-rad
 .small{font-size:13px;color:var(--mut)}
 #cam{display:none;position:relative}
 video{width:100%;border-radius:12px;background:#000;max-height:50vh;object-fit:cover}
+details>summary{font-weight:700;cursor:pointer;font-size:15px}details[open]>summary{margin-bottom:10px}
 </style>
 </head>
 <body>
 <main>
 <h1>Scanner prodotti</h1>
-
-<div class="card">
-<h2>Cosa non vuoi</h2>
-<div class="row"><input type="text" id="newc" placeholder="Es. uova, E471, miele, glutammato"><button id="add">Aggiungi</button></div>
-<div class="chips" id="chips"></div>
-<p class="small" style="margin:10px 0 2px">Controlli automatici extra:</p>
-<label class="small" style="display:block"><input type="checkbox" id="tEgg" checked> Uova e derivati</label>
-<label class="small" style="display:block"><input type="checkbox" id="tAni" checked> Ingredienti animali</label>
-<label class="small" style="display:block"><input type="checkbox" id="tDub" checked> Codici E dubbi</label>
-</div>
 
 <div class="card">
 <button id="scan">📷 Scansiona codice a barre</button>
@@ -62,6 +53,16 @@ video{width:100%;border-radius:12px;background:#000;max-height:50vh;object-fit:c
 </div>
 
 <div id="out"></div>
+
+<details class="card" id="lista">
+<summary>Cosa non vuoi (la tua lista)</summary>
+<div class="row"><input type="text" id="newc" placeholder="Es. uova, E471, miele, glutammato"><button id="add">Aggiungi</button></div>
+<div class="chips" id="chips"></div>
+<p class="small" style="margin:10px 0 2px">Controlli automatici extra:</p>
+<label class="small" style="display:block"><input type="checkbox" id="tEgg" checked> Uova e derivati</label>
+<label class="small" style="display:block"><input type="checkbox" id="tAni" checked> Ingredienti animali</label>
+</details>
+
 <p class="small">Dati: Open Food Facts. Non copre tutti i prodotti e i dati possono essere incompleti: è un aiuto, leggi sempre anche l’etichetta.</p>
 </main>
 
@@ -78,8 +79,8 @@ function renderChips(){const c=$("chips");c.textContent="";custom.forEach((v,i)=
 $("add").onclick=()=>{$("newc").value.toLowerCase().split(/[,;\n]+/).map(s=>s.trim()).filter(Boolean).forEach(v=>{if(!custom.includes(v))custom.push(v)});saveC();renderChips();$("newc").value=""};
 $("newc").onkeydown=e=>{if(e.key==="Enter")$("add").click()};
 renderChips();
-try{const tg=JSON.parse(localStorage.getItem("tg")||"null");if(tg){$("tEgg").checked=tg[0];$("tAni").checked=tg[1];$("tDub").checked=tg[2]}}catch(e){}
-["tEgg","tAni","tDub"].forEach(i=>$(i).onchange=()=>{try{localStorage.setItem("tg",JSON.stringify([$("tEgg").checked,$("tAni").checked,$("tDub").checked]))}catch(e){}});
+try{const tg=JSON.parse(localStorage.getItem("tg")||"null");if(tg){$("tEgg").checked=tg[0];$("tAni").checked=tg[1]}}catch(e){}
+["tEgg","tAni"].forEach(i=>$(i).onchange=()=>{try{localStorage.setItem("tg",JSON.stringify([$("tEgg").checked,$("tAni").checked]))}catch(e){}});
 
 function codes(t){const o=new Set();const re=/\be\s?-?(\d{3,4}[a-z]?)\b/gi;let m;while((m=re.exec(t)))o.add("e"+m[1].toLowerCase());return o}
 function expand(k){k=k.replace(/\s/g,"");let m=k.match(/^e(\d{3,4})([a-z])-([a-z])$/);if(m){const o=[];for(let c=m[2].charCodeAt(0);c<=m[3].charCodeAt(0);c++)o.push("e"+m[1]+String.fromCharCode(c));return o}m=k.match(/^e(\d{3,4})-e?(\d{3,4})$/);if(m){const o=[];for(let n=+m[1];n<=+m[2]&&n-+m[1]<60;n++)o.push("e"+n);return o}return null}
@@ -87,23 +88,23 @@ function analyze(text){
 const t=text.toLowerCase(),cs=codes(t),eggs=[],animals=[],doubts=[],mine=[];
 if($("tEgg").checked)EGG.forEach(k=>{if(k.startsWith("e1")?cs.has(k):t.includes(k))eggs.push(k)});
 if($("tAni").checked)ANIMAL.forEach(k=>{if(t.includes(k))animals.push(k)});
-cs.forEach(c=>{if($("tAni").checked&&E_ANIMAL.includes(c)&&!eggs.includes(c))animals.push(c.toUpperCase());else if($("tDub").checked&&E_DOUBT.includes(c))doubts.push(c.toUpperCase())});
+cs.forEach(c=>{if($("tAni").checked&&E_ANIMAL.includes(c)&&!eggs.includes(c))animals.push(c.toUpperCase())});
 custom.forEach(k=>{const rg=expand(k);if(rg){rg.filter(c=>cs.has(c)).forEach(c=>mine.push(c.toUpperCase()));return}const kk=k.replace(/\s|-/g,"");const isE=/^e\d/.test(kk);if(isE?cs.has(kk):t.includes(k))mine.push(k.toUpperCase())});
 const u=a=>[...new Set(a)];return{eggs:u(eggs),animals:u(animals),doubts:u(doubts),mine:u(mine)}}
 function block(parent,label,items){if(!items.length)return;const p=document.createElement("div");p.textContent=label;parent.appendChild(p);const ul=document.createElement("ul");items.forEach(i=>{const l=document.createElement("li");l.textContent=i;ul.appendChild(l)});parent.appendChild(ul)}
 
 function splitTraces(text){let tr="";const main=text.replace(/(?:può contenere|puo contenere|puo' contenere|may contain|traces? of|tracce di)([^.]*)/gi,(m,x)=>{tr+=" , "+x;return " "});return[main,tr]}
+const PRETTY={uov:"uova",acciug:"acciughe",anchov:"acciughe"};
+function disp(x){x=PRETTY[x.toLowerCase()]||x.toLowerCase();return /^e\d/.test(x)?x.toUpperCase():x}
 function show(name,text){
 const sp=splitTraces(text);const r=analyze(sp[0]);const rt=analyze(sp[1]);
-const tr=[...new Set([...rt.eggs,...rt.animals,...rt.mine])];
-const bad=r.eggs.length||r.animals.length||r.mine.length;
+const pr=a=>[...new Set([...a.mine,...a.eggs,...a.animals].map(disp))];
+const main=pr(r),tr=pr(rt);
 const o=$("out");o.textContent="";
-const box=document.createElement("div");box.className="res "+(bad?"bad":(tr.length||r.doubts.length)?"warn":"ok");
-const h=document.createElement("h3");h.textContent=bad?"❌ Trovato qualcosa":tr.length?"⚠️ Solo possibili tracce":r.doubts.length?"⚠️ Possibili dubbi":"✅ Niente trovato";box.appendChild(h);
-const n=document.createElement("div");n.style.fontWeight="600";n.textContent=name;box.appendChild(n);
-block(box,"Dalla tua lista:",r.mine);block(box,"Uova / derivati:",r.eggs);block(box,"Ingredienti animali:",r.animals);block(box,"Origine non chiara (vegetale o animale?):",r.doubts);block(box,"Può contenere tracce di:",tr);
-o.appendChild(box);
-const c=document.createElement("div");c.className="card";const hh=document.createElement("h2");hh.textContent="Ingredienti letti";c.appendChild(hh);const pp=document.createElement("div");pp.className="small";pp.textContent=text;c.appendChild(pp);o.appendChild(c);
+const mk=(cls,title,items)=>{const b=document.createElement("div");b.className="res "+cls;const h=document.createElement("h3");h.textContent=title;b.appendChild(h);if(items){const ul=document.createElement("ul");items.forEach(i=>{const l=document.createElement("li");l.textContent=i;ul.appendChild(l)});b.appendChild(ul)}o.appendChild(b)};
+const nm=document.createElement("div");nm.style.cssText="font-weight:700;margin:0 0 8px";nm.textContent=name;o.appendChild(nm);
+if(main.length)mk("bad","❌ Trovato negli ingredienti principali",main);else mk("ok","✅ Ingredienti principali: niente trovato");
+if(tr.length)mk("warn","⚠️ Trovato in «può contenere»",tr);else mk("ok","✅ Può contenere: niente trovato");
 o.scrollIntoView({behavior:"smooth"})}
 
 async function lookup(code){

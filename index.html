@@ -60,7 +60,7 @@ details>summary{font-weight:700;cursor:pointer;font-size:15px}details[open]>summ
 <div class="chips" id="chips"></div>
 <p class="small" style="margin:10px 0 2px">Controlli automatici extra:</p>
 <label class="small" style="display:block"><input type="checkbox" id="tEgg" checked> Uova e derivati</label>
-<label class="small" style="display:block"><input type="checkbox" id="tAni" checked> Ingredienti animali</label>
+<label class="small" style="display:block"><input type="checkbox" id="tAni" checked> Ingredienti e derivati animali</label>
 </details>
 
 <p class="small">Dati: Open Food Facts. Non copre tutti i prodotti e i dati possono essere incompleti: è un aiuto, leggi sempre anche l’etichetta.</p>
@@ -68,11 +68,11 @@ details>summary{font-weight:700;cursor:pointer;font-size:15px}details[open]>summ
 
 <script>
 const EGG=["uov","albume","albumina","ovoalbumina","ovalbumina","tuorlo","lisozima","livetina","ovomucoid","egg","yolk","albumen","lysozyme","maionese","mayonnaise","e1105"];
-const ANIMAL=["latte","lattosio","siero di latte","caseina","caseinato","burro","panna","formaggio","yogurt","lattoalbumina","lattoglobulina","whey","milk","butter","cream","cheese","miele","honey","cera d'api","beeswax","propoli","pappa reale","gelatina","gelatin","collagene","carne","pollo","manzo","maiale","prosciutto","salame","bovino","suino","pesce","tonno","acciug","salmone","gamberi","crostacei","molluschi","calamari","krill","strutto","sugna","sego","grasso animale","lanolina","caglio","carminio","cocciniglia","gommalacca","shellac","brodo di carne","fegato","aroma di carne","lard","tallow","fish","beef","pork","chicken","casein","carmine","rennet","isinglass","anchov","shrimp","bone","collagen","meat"];
+const ANIMAL=["latte","lattosio","siero di latte","caseina","caseinato","burro","panna","formaggio","yogurt","lattoalbumina","lattoglobulina","whey","milk","butter","cream","cheese","miele","honey","cera d'api","beeswax","propoli","pappa reale","gelatina","gelatin","collagene","carne","pollo","manzo","maiale","prosciutto","salame","bovino","suino","pesce","tonno","acciug","salmone","gamberi","crostacei","molluschi","calamari","krill","strutto","sugna","sego","grasso animale","lanolina","caglio","carminio","cocciniglia","gommalacca","shellac","brodo di carne","fegato","aroma di carne","lard","tallow","fish","beef","pork","chicken","casein","carmine","rennet","isinglass","anchov","shrimp","bone","collagen","meat","uova","albume","tuorlo","vitello","agnello","tacchino","anatra","coniglio","pancetta","speck","mortadella","wurstel","midollo","sangue","alici","sardin","merluzz","gambero","polpo","vongol","cozze","surimi","caviale","colla di pesce","keratina","cheratina","elastina","colecalciferolo","vitamina d3","glucosamina","condroitina","chitosano","pepsina","nero di seppia","seppia"];
 const E_ANIMAL=["e120","e441","e542","e901","e904","e913","e966","e1000","e1105"];
 const E_DOUBT=["e322","e422","e430","e431","e432","e433","e434","e435","e436","e470a","e470b","e471","e472a","e472b","e472c","e472d","e472e","e472f","e473","e474","e475","e476","e477","e478","e479b","e481","e482","e483","e491","e492","e493","e494","e495","e570","e572","e627","e631","e635","e640","e920","e921","e1518"];
 const $=id=>document.getElementById(id);
-const DEF=["e120","e441","e542","e901","e904","e913","e1000","e1105","e422","e470a","e470b","e471","e472a-f","e473-e475","e477","e481","e482","e626","e635","e920","e921","caglio","gelatina","pesce","olio di pesce","caseina","albumina","brodo di carne","aromi di carne"];
+const DEF=["e120","e441","e542","e901","e904","e913","e1000","e1105","e422","e470a","e470b","e471","e472a-f","e473-e475","e477","e481","e482","e626","e635","e920","e921","caglio","gelatina","pesce","olio di pesce","caseina","albumina","brodo di carne","aromi di carne","latte","lattosio","siero di latte","caseinato","burro","panna","formaggio","yogurt","lattoalbumina","lattoglobulina","miele","cera d'api","propoli","pappa reale","strutto","sugna","sego","grasso animale","lanolina","collagene","carne","milk","whey","butter","cream","cheese","honey","uova","albume","tuorlo","lisozima","pollo","manzo","maiale","vitello","agnello","tacchino","anatra","coniglio","prosciutto","salame","pancetta","speck","mortadella","wurstel","bovino","suino","midollo","fegato","sangue","tonno","salmone","acciughe","alici","sardine","merluzzo","gamberi","crostacei","molluschi","calamari","polpo","vongole","cozze","surimi","caviale","colla di pesce","keratina","cheratina","elastina","cocciniglia","carminio","gommalacca","shellac","colecalciferolo","vitamina d3","glucosamina","condroitina","chitosano","pepsina","nero di seppia","beef","pork","chicken","fish","lard","tallow","isinglass","egg"];
 let custom=DEF.slice();try{const s=localStorage.getItem("custom");if(s!==null)custom=JSON.parse(s)}catch(e){}
 function saveC(){try{localStorage.setItem("custom",JSON.stringify(custom))}catch(e){}}
 function renderChips(){const c=$("chips");c.textContent="";custom.forEach((v,i)=>{const d=document.createElement("span");d.className="chip";d.textContent=v;const b=document.createElement("b");b.textContent="✕";b.onclick=()=>{custom.splice(i,1);saveC();renderChips()};d.appendChild(b);c.appendChild(d)});if(!custom.length){const p=document.createElement("span");p.className="small";p.textContent="Nessuno ancora";c.appendChild(p)}}
@@ -85,7 +85,7 @@ try{const tg=JSON.parse(localStorage.getItem("tg")||"null");if(tg){$("tEgg").che
 function codes(t){const o=new Set();const re=/\be\s?-?(\d{3,4}[a-z]?)\b/gi;let m;while((m=re.exec(t)))o.add("e"+m[1].toLowerCase());return o}
 function expand(k){k=k.replace(/\s/g,"");let m=k.match(/^e(\d{3,4})([a-z])-([a-z])$/);if(m){const o=[];for(let c=m[2].charCodeAt(0);c<=m[3].charCodeAt(0);c++)o.push("e"+m[1]+String.fromCharCode(c));return o}m=k.match(/^e(\d{3,4})-e?(\d{3,4})$/);if(m){const o=[];for(let n=+m[1];n<=+m[2]&&n-+m[1]<60;n++)o.push("e"+n);return o}return null}
 function analyze(text){
-const t=text.toLowerCase(),cs=codes(t),eggs=[],animals=[],doubts=[],mine=[];
+const t=text.toLowerCase().replace(/\b(latte|milk)\s+(di\s+|of\s+)?(soia|soy|mandorle?|almond|cocco|coconut|riso|rice|avena|oat|nocciole?|hazelnut)\b|\b(soy|almond|oat|coconut|rice|hazelnut)\s+milk\b|\bburro\s+di\s+(cacao|karit\w*|arachidi)\b|\b(cocoa|shea)\s+butter\b/g," "),cs=codes(t),eggs=[],animals=[],doubts=[],mine=[];
 if($("tEgg").checked)EGG.forEach(k=>{if(k.startsWith("e1")?cs.has(k):t.includes(k))eggs.push(k)});
 if($("tAni").checked)ANIMAL.forEach(k=>{if(t.includes(k))animals.push(k)});
 cs.forEach(c=>{if($("tAni").checked&&E_ANIMAL.includes(c)&&!eggs.includes(c))animals.push(c.toUpperCase())});
@@ -94,7 +94,7 @@ const u=a=>[...new Set(a)];return{eggs:u(eggs),animals:u(animals),doubts:u(doubt
 function block(parent,label,items){if(!items.length)return;const p=document.createElement("div");p.textContent=label;parent.appendChild(p);const ul=document.createElement("ul");items.forEach(i=>{const l=document.createElement("li");l.textContent=i;ul.appendChild(l)});parent.appendChild(ul)}
 
 function splitTraces(text){let tr="";const main=text.replace(/(?:può contenere|puo contenere|puo' contenere|may contain|traces? of|tracce di)([^.]*)/gi,(m,x)=>{tr+=" , "+x;return " "});return[main,tr]}
-const PRETTY={uov:"uova",acciug:"acciughe",anchov:"acciughe"};
+const PRETTY={uov:"uova",acciug:"acciughe",anchov:"acciughe",sardin:"sardine",gambero:"gamberi",vongol:"vongole",merluzz:"merluzzo"};
 function disp(x){x=PRETTY[x.toLowerCase()]||x.toLowerCase();return /^e\d/.test(x)?x.toUpperCase():x}
 function show(name,text){
 const sp=splitTraces(text);const r=analyze(sp[0]);const rt=analyze(sp[1]);

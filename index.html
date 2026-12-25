@@ -73,9 +73,8 @@ const E_ANIMAL=["e120","e441","e542","e901","e904","e913","e966","e1000","e1105"
 const E_DOUBT=["e322","e422","e430","e431","e432","e433","e434","e435","e436","e470a","e470b","e471","e472a","e472b","e472c","e472d","e472e","e472f","e473","e474","e475","e476","e477","e478","e479b","e481","e482","e483","e491","e492","e493","e494","e495","e570","e572","e627","e631","e635","e640","e920","e921","e1518"];
 const $=id=>document.getElementById(id);
 const DEF=["e120","e441","e542","e901","e904","e913","e1000","e1105","e422","e470a","e470b","e471","e472a-f","e473-e475","e477","e481","e482","e626","e635","e920","e921","caglio","gelatina","pesce","olio di pesce","caseina","albumina","brodo di carne","aromi di carne","latte","lattosio","siero di latte","caseinato","burro","panna","formaggio","yogurt","lattoalbumina","lattoglobulina","miele","cera d'api","propoli","pappa reale","strutto","sugna","sego","grasso animale","lanolina","collagene","carne","milk","whey","butter","cream","cheese","honey","uova","albume","tuorlo","lisozima","pollo","manzo","maiale","vitello","agnello","tacchino","anatra","coniglio","prosciutto","salame","pancetta","speck","mortadella","wurstel","bovino","suino","midollo","fegato","sangue","tonno","salmone","acciughe","alici","sardine","merluzzo","gamberi","crostacei","molluschi","calamari","polpo","vongole","cozze","surimi","caviale","colla di pesce","keratina","cheratina","elastina","cocciniglia","carminio","gommalacca","shellac","colecalciferolo","vitamina d3","glucosamina","condroitina","chitosano","pepsina","nero di seppia","beef","pork","chicken","fish","lard","tallow","isinglass","egg","e304","e431","e432","e436","e470a-b","e473-e477","e479b","e481-e483","e491","e495","e570","e572","e626-e631","e640","e1100","e153","e101","olio di balena","stearina"];
-// Cambia APP_LIST_VERSION a ogni pubblicazione in cui vuoi sostituire la lista salvata.
-// Anche una modifica a DEF provoca automaticamente la sostituzione della vecchia lista.
-const APP_LIST_VERSION="2026-12-25-1";
+// Incrementare questo valore per sostituire la lista salvata alla prossima pubblicazione.
+const APP_LIST_VERSION="2026-12-25-2";
 const LIST_SIGNATURE=JSON.stringify([APP_LIST_VERSION,DEF]);
 let custom=DEF.slice();
 try{

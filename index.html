@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Scanner prodotti</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f5d50">
+<style>
+:root{--bg:#faf8f4;--fg:#1d1d1b;--mut:#6b6a66;--card:#fff;--line:#e3dfd6;--ok:#1f7a45;--okb:#e3f4ea;--warn:#8a5a00;--warnb:#fff1d1;--bad:#b3261e;--badb:#fde4e1;--acc:#2f5d50;--accfg:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#171715;--fg:#efede8;--mut:#a09e97;--card:#222220;--line:#34332f;--ok:#6fd49a;--okb:#16301f;--warn:#f0c060;--warnb:#33290f;--bad:#ff8c84;--badb:#3a1a18;--acc:#7cc4ae;--accfg:#10201b;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:560px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 12px}
+h2{font-size:15px;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+button{font:inherit;border:0;border-radius:12px;padding:13px 16px;background:var(--acc);color:var(--accfg);font-weight:600;width:100%;cursor:pointer}
+button.sec{background:transparent;color:var(--fg);border:1px solid var(--line)}
+input[type=text]{font:inherit;width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--fg)}
+.row{display:flex;gap:8px;margin-top:8px}.row button{width:auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:14px}
+.chip b{cursor:pointer;color:var(--mut);margin-left:6px}
+.res{border-radius:14px;padding:14px;margin-bottom:14px}
+.res.ok{background:var(--okb);color:var(--ok)}.res.warn{background:var(--warnb);color:var(--warn)}.res.bad{background:var(--badb);color:var(--bad)}
+.res h3{margin:0 0 4px;font-size:20px}.res ul{margin:6px 0 0;padding-left:20px;color:var(--fg)}
+.small{font-size:13px;color:var(--mut)}
+#cam{display:none;position:relative}
+video{width:100%;border-radius:12px;background:#000;max-height:50vh;object-fit:cover}
+details>summary{font-weight:700;cursor:pointer;font-size:15px}details[open]>summary{margin-bottom:10px}
+</style>
+</head>
+<body>
+<main>
+<h1>Scanner prodotti</h1>
+
+<div class="card">
+<button id="scan">📷 Scansiona codice a barre</button>
+<button class="sec" id="bcBtn" style="margin-top:8px">🖼️ Carica immagine del codice</button><input id="bcFile" type="file" accept="image/*" hidden>
+<div id="cam"><video id="vid" playsinline muted></video><button class="sec" id="stop" style="margin-top:8px">Chiudi fotocamera</button></div>
+<div class="row"><input type="text" id="manual" inputmode="numeric" placeholder="Oppure scrivi il codice (es. 8001234567890)"><button id="lookup">Cerca</button></div>
+<p class="small" id="status"></p>
+</div>
+
+<div class="card">
+<h2>Prodotto non trovato? Leggi gli ingredienti da foto</h2>
+<button id="ocrBtn">📷 Fotografa l’elenco ingredienti</button>
+<input id="ocrFile" type="file" accept="image/*" capture="environment" hidden>
+<button class="sec" id="ocrGalBtn" style="margin-top:8px">🖼️ Carica foto dalla galleria</button><input id="ocrGallery" type="file" accept="image/*" hidden>
+<p class="small" id="ocrStatus">Avvicinati, con buona luce e il testo ben dritto.</p>
+<textarea id="ocrTxt" placeholder="Il testo letto compare qui: puoi correggerlo o scrivere/incollare gli ingredienti a mano" style="font:inherit;width:100%;min-height:90px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--fg)"></textarea>
+<div class="row"><button id="ocrCheck">Controlla testo</button></div>
+</div>
+
+<div id="out"></div>
+
+<details class="card" id="lista">
+<summary>Cosa non vuoi (la tua lista)</summary>
+<div class="row"><input type="text" id="newc" placeholder="Es. uova, E471, miele, glutammato"><button id="add">Aggiungi</button></div>
+<div class="chips" id="chips"></div>
+<p class="small" style="margin:10px 0 2px">Controlli automatici extra:</p>
+<label class="small" style="display:block"><input type="checkbox" id="tEgg" checked> Uova e derivati</label>
+<label class="small" style="display:block"><input type="checkbox" id="tAni" checked> Ingredienti e derivati animali</label>
+</details>
+
+<p class="small">Dati: Open Food Facts. Non copre tutti i prodotti e i dati possono essere incompleti: è un aiuto, leggi sempre anche l’etichetta.</p>
+</main>
+
+<script>
+const EGG=["uov","albume","albumina","ovoalbumina","ovalbumina","tuorlo","lisozima","livetina","ovomucoid","egg","yolk","albumen","lysozyme","maionese","mayonnaise","e1105"];
+const ANIMAL=["latte","lattosio","siero di latte","caseina","caseinato","burro","panna","formaggio","yogurt","lattoalbumina","lattoglobulina","whey","milk","butter","cream","cheese","miele","honey","cera d'api","beeswax","propoli","pappa reale","gelatina","gelatin","collagene","carne","pollo","manzo","maiale","prosciutto","salame","bovino","suino","pesce","tonno","acciug","salmone","gamberi","crostacei","molluschi","calamari","krill","strutto","sugna","sego","grasso animale","lanolina","caglio","carminio","cocciniglia","gommalacca","shellac","brodo di carne","fegato","aroma di carne","lard","tallow","fish","beef","pork","chicken","casein","carmine","rennet","isinglass","anchov","shrimp","bone","collagen","meat","uova","albume","tuorlo","vitello","agnello","tacchino","anatra","coniglio","pancetta","speck","mortadella","wurstel","midollo","sangue","alici","sardin","merluzz","gambero","polpo","vongol","cozze","surimi","caviale","colla di pesce","keratina","cheratina","elastina","colecalciferolo","vitamina d3","glucosamina","condroitina","chitosano","pepsina","nero di seppia","seppia"];
+const E_ANIMAL=["e120","e441","e542","e901","e904","e913","e966","e1000","e1105"];
+const E_DOUBT=["e322","e422","e430","e431","e432","e433","e434","e435","e436","e470a","e470b","e471","e472a","e472b","e472c","e472d","e472e","e472f","e473","e474","e475","e476","e477","e478","e479b","e481","e482","e483","e491","e492","e493","e494","e495","e570","e572","e627","e631","e635","e640","e920","e921","e1518"];
+const $=id=>document.getElementById(id);
+const DEF=["e120","e441","e542","e901","e904","e913","e1000","e1105","e422","e470a","e470b","e471","e472a-f","e473-e475","e477","e481","e482","e626","e635","e920","e921","caglio","gelatina","pesce","olio di pesce","caseina","albumina","brodo di carne","aromi di carne","latte","lattosio","siero di latte","caseinato","burro","panna","formaggio","yogurt","lattoalbumina","lattoglobulina","miele","cera d'api","propoli","pappa reale","strutto","sugna","sego","grasso animale","lanolina","collagene","carne","milk","whey","butter","cream","cheese","honey","uova","albume","tuorlo","lisozima","pollo","manzo","maiale","vitello","agnello","tacchino","anatra","coniglio","prosciutto","salame","pancetta","speck","mortadella","wurstel","bovino","suino","midollo","fegato","sangue","tonno","salmone","acciughe","alici","sardine","merluzzo","gamberi","crostacei","molluschi","calamari","polpo","vongole","cozze","surimi","caviale","colla di pesce","keratina","cheratina","elastina","cocciniglia","carminio","gommalacca","shellac","colecalciferolo","vitamina d3","glucosamina","condroitina","chitosano","pepsina","nero di seppia","beef","pork","chicken","fish","lard","tallow","isinglass","egg","e304","e431","e432","e436","e470a-b","e473-e477","e479b","e481-e483","e491","e495","e570","e572","e626-e631","e640","e1100","e153","e101","olio di balena","stearina"];
+let custom=DEF.slice();try{const s=localStorage.getItem("custom");if(s!==null)custom=JSON.parse(s)}catch(e){}
+function saveC(){try{localStorage.setItem("custom",JSON.stringify(custom))}catch(e){}}
+function renderChips(){const c=$("chips");c.textContent="";custom.forEach((v,i)=>{const d=document.createElement("span");d.className="chip";d.textContent=v;const b=document.createElement("b");b.textContent="✕";b.onclick=()=>{custom.splice(i,1);saveC();renderChips()};d.appendChild(b);c.appendChild(d)});if(!custom.length){const p=document.createElement("span");p.className="small";p.textContent="Nessuno ancora";c.appendChild(p)}}
+$("add").onclick=()=>{$("newc").value.toLowerCase().split(/[,;\n]+/).map(s=>s.trim()).filter(Boolean).flatMap(v=>/^(?:e\d{3,4}[a-z]?(?:-e?\d{3,4}|-[a-z])?\s*)+$/.test(v)?v.split(/\s+/):[v]).forEach(v=>{if(!custom.includes(v))custom.push(v)});saveC();renderChips();$("newc").value=""};
+$("newc").onkeydown=e=>{if(e.key==="Enter")$("add").click()};
+renderChips();
+try{const tg=JSON.parse(localStorage.getItem("tg")||"null");if(tg){$("tEgg").checked=tg[0];$("tAni").checked=tg[1]}}catch(e){}
+["tEgg","tAni"].forEach(i=>$(i).onchange=()=>{try{localStorage.setItem("tg",JSON.stringify([$("tEgg").checked,$("tAni").checked]))}catch(e){}});
+
+function codes(t){const o=new Set();const re=/\be\s?-?(\d{3,4}[a-z]?)\b/gi;let m;while((m=re.exec(t)))o.add("e"+m[1].toLowerCase());return o}
+function expand(k){k=k.replace(/\s/g,"");let m=k.match(/^e(\d{3,4})([a-z])-([a-z])$/);if(m){const o=[];for(let c=m[2].charCodeAt(0);c<=m[3].charCodeAt(0);c++)o.push("e"+m[1]+String.fromCharCode(c));return o}m=k.match(/^e(\d{3,4})-e?(\d{3,4})$/);if(m){const o=[];for(let n=+m[1];n<=+m[2]&&n-+m[1]<60;n++)o.push("e"+n);return o}return null}
+function analyze(text){
+const t=text.toLowerCase().replace(/\b(latte|milk)\s+(di\s+|of\s+)?(soia|soy|mandorle?|almond|cocco|coconut|riso|rice|avena|oat|nocciole?|hazelnut)\b|\b(soy|almond|oat|coconut|rice|hazelnut)\s+milk\b|\bburro\s+di\s+(cacao|karit\w*|arachidi)\b|\b(cocoa|shea)\s+butter\b/g," "),cs=codes(t),eggs=[],animals=[],doubts=[],mine=[];
+if($("tEgg").checked)EGG.forEach(k=>{if(k.startsWith("e1")?cs.has(k):t.includes(k))eggs.push(k)});
+if($("tAni").checked)ANIMAL.forEach(k=>{if(t.includes(k))animals.push(k)});
+cs.forEach(c=>{if($("tAni").checked&&E_ANIMAL.includes(c)&&!eggs.includes(c))animals.push(c.toUpperCase())});
+custom.forEach(k=>{const rg=expand(k);if(rg){rg.filter(c=>cs.has(c)).forEach(c=>mine.push(c.toUpperCase()));return}const kk=k.replace(/\s|-/g,"");const isE=/^e\d/.test(kk);if(isE?cs.has(kk):t.includes(k))mine.push(k.toUpperCase())});
+const u=a=>[...new Set(a)];return{eggs:u(eggs),animals:u(animals),doubts:u(doubts),mine:u(mine)}}
+function block(parent,label,items){if(!items.length)return;const p=document.createElement("div");p.textContent=label;parent.appendChild(p);const ul=document.createElement("ul");items.forEach(i=>{const l=document.createElement("li");l.textContent=i;ul.appendChild(l)});parent.appendChild(ul)}
+
+function splitTraces(text){let tr="";const main=text.replace(/(?:può contenere|puo contenere|puo' contenere|may contain|traces? of|tracce di)([^.]*)/gi,(m,x)=>{tr+=" , "+x;return " "});return[main,tr]}
+const PRETTY={uov:"uova",acciug:"acciughe",anchov:"acciughe",sardin:"sardine",gambero:"gamberi",vongol:"vongole",merluzz:"merluzzo"};
+function disp(x){x=PRETTY[x.toLowerCase()]||x.toLowerCase();return /^e\d/.test(x)?x.toUpperCase():x}
+function show(name,text){
+const sp=splitTraces(text);const r=analyze(sp[0]);const rt=analyze(sp[1]);
+const pr=a=>[...new Set([...a.mine,...a.eggs,...a.animals].map(disp))];
+const main=pr(r),tr=pr(rt);
+const o=$("out");o.textContent="";
+const mk=(cls,title,items)=>{const b=document.createElement("div");b.className="res "+cls;const h=document.createElement("h3");h.textContent=title;b.appendChild(h);if(items){const ul=document.createElement("ul");items.forEach(i=>{const l=document.createElement("li");l.textContent=i;ul.appendChild(l)});b.appendChild(ul)}o.appendChild(b)};
+const nm=document.createElement("div");nm.style.cssText="font-weight:700;margin:0 0 8px";nm.textContent=name;o.appendChild(nm);
+if(main.length)mk("bad","❌ Trovato negli ingredienti principali",main);else mk("ok","✅ Ingredienti principali: niente trovato");
+if(tr.length)mk("warn","⚠️ Trovato in «può contenere»",tr);else mk("ok","✅ Può contenere: niente trovato");
+o.scrollIntoView({behavior:"smooth"})}
+
+async function lookup(code){
+code=(code||"").replace(/\D/g,"");if(code.length<6){$("status").textContent="Codice non valido.";return}
+$("status").textContent="Cerco "+code+"…";
+try{
+const r=await fetch("https://world.openfoodfacts.org/api/v2/product/"+code+".json?fields=product_name,brands,ingredients_text,ingredients_text_it,allergens_tags,traces_tags,additives_tags");
+const j=await r.json();
+if(j.status!==1||!j.product){$("status").textContent="Prodotto "+code+" non presente nel database. Usa «Fotografa l’elenco ingredienti» qui sotto.";return}
+const p=j.product;
+let txt=p.ingredients_text_it||p.ingredients_text||"";
+const extra=[];
+const mp={eggs:"uova",milk:"latte",fish:"pesce",crustaceans:"crostacei",molluscs:"molluschi"};const tg=a=>{const k=a.replace(/^..:/,"");return mp[k]||k};
+(p.allergens_tags||[]).forEach(a=>extra.push(tg(a)));
+const trs=(p.traces_tags||[]).map(tg);
+(p.additives_tags||[]).forEach(a=>extra.push(a.replace(/^..:/,"").toUpperCase()));
+if(!txt&&!extra.length&&!trs.length){$("status").textContent="Il prodotto c’è ma senza ingredienti nel database.";show((p.product_name||code),"(nessun ingrediente disponibile)");return}
+$("status").textContent="";
+const nm=(p.product_name||code)+(p.brands?" – "+p.brands:""),tx=txt+(extra.length?" | "+extra.join(", "):"")+(trs.length?" . Può contenere tracce di "+trs.join(", ")+".":"");
+show(nm,tx)
+}catch(e){$("status").textContent="Errore di rete. Controlla la connessione."}}
+$("lookup").onclick=()=>lookup($("manual").value);
+$("manual").onkeydown=e=>{if(e.key==="Enter")lookup($("manual").value)};
+
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+function shrink(file,mx){return new Promise((res,rej)=>{const img=new Image();const u=URL.createObjectURL(file);img.onload=()=>{const m=mx||2000,s=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=img.width*s;c.height=img.height*s;c.getContext("2d").drawImage(img,0,0,c.width,c.height);c.toBlob(b=>{URL.revokeObjectURL(u);b?res(b):rej(new Error("img"))},"image/jpeg",.9)};img.onerror=()=>rej(new Error("img"));img.src=u})}
+function rotate(blob,deg){return new Promise((res,rej)=>{const img=new Image();const u=URL.createObjectURL(blob);img.onload=()=>{const c=document.createElement("canvas");const sw=deg%180!==0;c.width=sw?img.height:img.width;c.height=sw?img.width:img.height;const x=c.getContext("2d");x.translate(c.width/2,c.height/2);x.rotate(deg*Math.PI/180);x.drawImage(img,-img.width/2,-img.height/2);c.toBlob(b=>{URL.revokeObjectURL(u);b?res(b):rej(new Error("rot"))},"image/jpeg",.9)};img.onerror=()=>rej(new Error("rot"));img.src=u})}
+$("ocrBtn").onclick=()=>$("ocrFile").click();
+let ocrWorker=null;
+const ocrHandler=async e=>{
+const f=e.target.files[0];if(!f)return;const st=$("ocrStatus");
+try{
+st.textContent="Preparo la foto…";
+const big=await shrink(f,1400),small=await shrink(f,700);
+if(!window.Tesseract){st.textContent="Carico il lettore di testo (solo la prima volta)…";await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js")}
+if(!ocrWorker){ocrWorker=await Tesseract.createWorker("ita+eng",1,{logger:m=>{if(m.status==="recognizing text"&&window.ocrFull)st.textContent="Leggo… "+Math.round(m.progress*100)+"%"}})}
+window.ocrFull=false;st.textContent="Cerco l’orientamento…";
+let bestDeg=0,bestConf=-1;
+for(const deg of [0,90,270,180]){
+const b=deg?await rotate(small,deg):small;
+const c=(await ocrWorker.recognize(b)).data.confidence;
+if(c>bestConf){bestConf=c;bestDeg=deg}
+if(c>=65)break}
+window.ocrFull=true;st.textContent="Leggo…";
+const img=bestDeg?await rotate(big,bestDeg):big;
+const d=(await ocrWorker.recognize(img)).data;
+const t=d.text.replace(/-\n/g,"").replace(/\s+/g," ").trim();
+if(t.length<10){st.textContent="Non riesco a leggere. Riprova più vicino e con più luce.";return}
+st.textContent="Fatto. Controlla che il testo sia giusto e correggilo se serve.";
+$("ocrTxt").value=t;show("Etichetta da foto",t)
+}catch(err){st.textContent="Lettura non riuscita. Controlla la connessione e riprova."}
+finally{e.target.value=""}};
+$("ocrFile").onchange=ocrHandler;$("ocrGallery").onchange=ocrHandler;
+$("ocrGalBtn").onclick=()=>$("ocrGallery").click();
+$("bcBtn").onclick=()=>$("bcFile").click();
+$("bcFile").onchange=async e=>{
+const f=e.target.files[0];if(!f)return;const st=$("status");st.textContent="Leggo il codice dall’immagine…";
+try{let code=null;
+if("BarcodeDetector" in window){try{const bmp=await createImageBitmap(f);const d=new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e"]});const r=await d.detect(bmp);if(r.length)code=r[0].rawValue}catch(_){}}
+if(!code){if(!window.ZXing)await loadScript("https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js");const u=URL.createObjectURL(f);try{const rd=new ZXing.BrowserMultiFormatReader();const res=await rd.decodeFromImageUrl(u);code=res.getText()}catch(_){}finally{URL.revokeObjectURL(u)}}
+if(!code){st.textContent="Codice non trovato nell’immagine. Prova una foto più nitida e vicina, oppure scrivi il numero a mano.";return}
+$("manual").value=code;lookup(code)
+}catch(err){st.textContent="Lettura non riuscita. Riprova o scrivi il numero a mano."}
+finally{e.target.value=""}};
+$("ocrCheck").onclick=()=>{const t=$("ocrTxt").value.trim();if(t)show("Testo inserito",t)};
+
+let stream=null,running=false,reader=null;
+function stopCam(){running=false;if(reader){try{reader.reset()}catch(e){}reader=null}if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$("cam").style.display="none";$("scan").style.display="block"}
+$("stop").onclick=stopCam;
+function found(c){if(!running)return;stopCam();$("manual").value=c;lookup(c)}
+$("scan").onclick=async()=>{
+const v=$("vid");
+try{
+stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+}catch(e){$("status").textContent="Fotocamera non disponibile o permesso negato. Scrivi il codice a mano.";return}
+v.srcObject=stream;await v.play();$("cam").style.display="block";$("scan").style.display="none";running=true;$("status").textContent="Inquadra il codice a barre…";
+if("BarcodeDetector" in window){
+const d=new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e"]});
+const loop=async()=>{if(!running)return;try{const b=await d.detect(v);if(b.length){found(b[0].rawValue);return}}catch(e){}setTimeout(loop,200)};loop();
+}else{
+const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js";
+s.onload=()=>{if(!running)return;reader=new ZXing.BrowserMultiFormatReader();reader.decodeFromStream(stream,v,(res)=>{if(res)found(res.getText())})};
+s.onerror=()=>{$("status").textContent="Lettore non caricato. Scrivi il codice a mano."};
+document.head.appendChild(s)}};
+</script>
+</body>
+</html>
